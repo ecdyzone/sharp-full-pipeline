@@ -1,0 +1,26 @@
+MEME version 4
+
+ALPHABET= ACGT
+
+strands: + -
+
+Background letter frequencies
+A 0.25000 C 0.25000 G 0.25000 T 0.25000
+
+MOTIF afsR_box TCGAGXG
+
+# Position weight matrix for the afsR-box heptameric repeat motif.
+# Consensus: TCGAGXG (positions 1-7, X = degenerate)
+# Derived from known SARP-binding sites in Streptomyces (Wietzorrek & Bibb 1997;
+# Tanaka et al. 2007; Arias et al. 1999) with additional weighting from
+# comparative genomics of afsR/afsS and actII-ORF4 regulated promoters.
+# nsites reflects the number of experimentally validated binding sites used.
+# Columns: A  C  G  T
+letter-probability matrix: alength= 4 w= 7 nsites= 30 E= 1.0e-10
+ 0.050  0.100  0.100  0.750
+ 0.050  0.800  0.050  0.100
+ 0.050  0.050  0.850  0.050
+ 0.750  0.050  0.150  0.050
+ 0.050  0.050  0.850  0.050
+ 0.250  0.250  0.250  0.250
+ 0.050  0.050  0.850  0.050

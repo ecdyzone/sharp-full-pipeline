@@ -1,0 +1,31 @@
+# ============================================================
+# S(H)ARP pipeline – Python dependencies
+# Pin major versions only; patch versions are resolved at install time.
+# External binaries (Bakta, HMMER, MEME Suite) must be installed separately.
+# ============================================================
+
+# ── Bioinformatics ───────────────────────────────────────────
+biopython>=1.80
+
+# ── Data wrangling ───────────────────────────────────────────
+pandas>=2.0
+pyarrow>=14.0          # Parquet I/O backend
+numpy>=1.24
+
+# ── Graph ────────────────────────────────────────────────────
+networkx>=3.0
+
+# ── Machine learning ─────────────────────────────────────────
+# ESM-2 protein language model (Meta AI)
+fair-esm>=2.0
+
+# PyTorch – install separately with the correct CUDA variant:
+#   CPU:       pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   CUDA 12.x: pip install torch --index-url https://download.pytorch.org/whl/cu121
+torch>=2.0
+
+# LightGBM for downstream classifier (steps 06+)
+lightgbm>=4.0
+
+# ── Utilities ────────────────────────────────────────────────
+tqdm>=4.0

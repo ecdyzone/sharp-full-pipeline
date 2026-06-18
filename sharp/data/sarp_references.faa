@@ -1,0 +1,22 @@
+>PLACEHOLDER_SARP_1 AfsR [Streptomyces coelicolor A3(2)] — REPLACE THIS FILE
+MSKPKRPDDTLDALIAEGFAGKTLPDTPGQLAEKVIGGTLAAAGPVMDQIPNLAQLIRQE
+GDMLAQAVDLAGIAAEGPVEAERTLAEAIAAIARLSEEQSRARLEQEVQQRIAAAGAAAA
+AAKAAQEQARLAEQAAAARAEAEAAARAGKVDADVTARLAAAGADLVDAVQTRLAQAGAD
+LVDAVAARLAQAGADVTARLAAAGADLVDAVQTRLAQAGADLVDAVAARLAQAGADVTAR
+
+# -----------------------------------------------------------------------
+# INSTRUCTIONS: Replace this file with real SARP reference proteins.
+#
+# Recommended sources:
+#   UniProt: search "SARP Streptomyces" → filter Reviewed (Swiss-Prot)
+#   Key SARPs to include:
+#     - AfsR  (P28369, S. coelicolor)
+#     - ActII-ORF4 (P16543, S. coelicolor)
+#     - RedD  (P16539, S. coelicolor)
+#     - DnrI  (P19261, S. peucetius)
+#     - SanG  (Q8GGC5, S. ansochromogenes)
+#     - TylR  (Q54291, S. fradiae)
+#
+# Format: standard multi-sequence FASTA, one sequence per SARP protein.
+# Remove this placeholder before running build_sarp_hmm.py.
+# -----------------------------------------------------------------------
