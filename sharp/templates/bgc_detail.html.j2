@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S(H)ARP – {{ region.region_id }}</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <style>
+    :root { --sharp-teal: #0d9488; --sharp-dark: #1e293b; }
+    body  { background: #f8fafc; color: var(--sharp-dark); }
+    .navbar-brand { font-weight: 700; letter-spacing: .04em; color: var(--sharp-teal) !important; }
+    .stat-chip    { background: #e0f2f1; color: var(--sharp-teal); border-radius: 999px;
+                    padding: .2em .8em; font-size: .85rem; font-weight: 600; }
+    .domain-map   { overflow-x: auto; background: #fff; border-radius: 8px; padding: 1rem; }
+    .domain-label { font-size: 10px; font-family: monospace; }
+    code          { font-size: .82em; }
+    footer        { font-size: .8rem; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark px-4 py-2 mb-4">
+  <a class="navbar-brand" href="index.html">⚗ S(H)ARP Pipeline</a>
+  <span class="text-muted small">{{ genome_name }} · {{ run_date }}</span>
+</nav>
+
+<div class="container-fluid px-4">
+
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="index.html">All candidates</a></li>
+      <li class="breadcrumb-item active">{{ region.region_id }}</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex align-items-center gap-3 mb-2">
+    <h4 class="fw-bold mb-0">{{ region.region_id }}</h4>
+    <span class="stat-chip">Rank {{ region.rank }}</span>
+    {% if evaluation %}
+      {% if evaluation.evaluation == 'TP' %}
+        <span class="badge bg-success fs-6">TP</span>
+      {% elif evaluation.evaluation == 'FP' %}
+        <span class="badge bg-danger fs-6">FP</span>
+      {% endif %}
+    {% endif %}
+  </div>
+  <p class="text-muted mb-4">
+    Contig <code>{{ region.contig }}</code> ·
+    {{ region.start | int }}–{{ region.end | int }} bp ·
+    {{ region.region_len | int | commaify }} bp ·
+    {{ region.n_proteins | int }} proteins
+  </p>
+
+  <!-- KPI row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-2 fw-bold" style="color:var(--sharp-teal)">
+          {{ "%.4f"|format(region.bgc_probability) }}
+        </div>
+        <div class="small text-muted">BGC probability</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-2 fw-bold" style="color:var(--sharp-teal)">
+          {{ region.n_proteins | int }}
+        </div>
+        <div class="small text-muted">Coding sequences</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-2 fw-bold" style="color:var(--sharp-teal)">
+          {{ domains | length }}
+        </div>
+        <div class="small text-muted">Pfam domains</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card text-center p-3">
+        <div class="fs-2 fw-bold" style="color:var(--sharp-teal)">
+          {{ kg_classes | join(', ') if kg_classes else '—' }}
+        </div>
+        <div class="small text-muted">Predicted class(es)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anchor proteins -->
+  {% if region.anchor_ids %}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Anchor proteins / motifs</div>
+    <div class="card-body">
+      {% for aid in region.anchor_ids.split('||') %}
+        <span class="badge bg-secondary me-1">{{ aid }}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Domain architecture SVG -->
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Domain architecture</div>
+    <div class="card-body domain-map">
+      {{ domain_svg | safe }}
+    </div>
+  </div>
+
+  <!-- Domain table -->
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Pfam domain annotations</div>
+    <div class="card-body p-0">
+      {% if domains %}
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Protein ID</th>
+            <th>Domain accession</th>
+            <th>Domain name</th>
+            <th>E-value</th>
+            <th>Score</th>
+            <th>Ali start</th>
+            <th>Ali end</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in domains %}
+          <tr>
+            <td><code class="small">{{ d.protein_id }}</code></td>
+            <td>
+              <a href="https://www.ebi.ac.uk/interpro/entry/pfam/{{ d.domain_acc }}/"
+                 target="_blank" rel="noopener">{{ d.domain_acc }}</a>
+            </td>
+            <td>{{ d.domain_name }}</td>
+            <td><code>{{ d.e_value }}</code></td>
+            <td>{{ d.score }}</td>
+            <td>{{ d.ali_start }}</td>
+            <td>{{ d.ali_end }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted p-3 mb-0">No Pfam domains annotated for this region.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Evaluation detail -->
+  {% if evaluation %}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Ground-truth evaluation</div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Result</dt>
+        <dd class="col-sm-9">
+          {% if evaluation.evaluation == 'TP' %}
+            <span class="badge bg-success">True Positive</span>
+          {% elif evaluation.evaluation == 'FP' %}
+            <span class="badge bg-danger">False Positive</span>
+          {% else %}
+            <span class="badge bg-secondary">{{ evaluation.evaluation }}</span>
+          {% endif %}
+        </dd>
+        {% if evaluation.match_bgc_id %}
+        <dt class="col-sm-3">Matched BGC</dt>
+        <dd class="col-sm-9"><code>{{ evaluation.match_bgc_id }}</code></dd>
+        <dt class="col-sm-3">Jaccard overlap</dt>
+        <dd class="col-sm-9">{{ "%.4f"|format(evaluation.jaccard_overlap | float) }}</dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="mb-4">
+    <a href="index.html" class="btn btn-outline-secondary">← Back to all candidates</a>
+  </div>
+
+</div><!-- /container -->
+
+<footer class="text-center py-4 mt-4">
+  Generated by the S(H)ARP pipeline &mdash; iGEM USP 2026
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

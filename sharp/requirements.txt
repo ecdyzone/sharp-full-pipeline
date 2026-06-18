@@ -27,5 +27,12 @@ torch>=2.0
 # LightGBM for downstream classifier (steps 06+)
 lightgbm>=4.0
 
+# scikit-learn – StratifiedKFold and metrics used in step 07
+scikit-learn>=1.3
+
+# ── Reporting ────────────────────────────────────────────────
+# Jinja2 HTML templating for step 10
+jinja2>=3.1
+
 # ── Utilities ────────────────────────────────────────────────
 tqdm>=4.0

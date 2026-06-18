@@ -248,13 +248,122 @@ process EXTRACT_EMBEDDINGS {
 }
 ```
 
+### 11. Extract KG + embedding features
+
+```bash
+python pipeline/06_extract_kg_features.py \
+    --neighborhoods results/neighborhoods/neighborhoods.tsv \
+    --domains       results/domains/domains.tsv \
+    --embeddings    results/embeddings.parquet \
+    --kg            models/kg.gpickle \
+    --output        results/features.parquet
+```
+
+Output: `results/features.parquet`
+Features: `region_id`, `region_len`, `n_proteins`, `kg_domain_pagerank_mean`,
+`kg_domain_degree_mean`, `kg_max_co_occur_weight`, `kg_n_bgc_neighbors`,
+`kg_class_<X>` (binary, one per biosyn class), `emb_0`…`emb_{D-1}` (ESM-2 mean pool).
+
+### 12. Train the classifier
+
+Prepare a label file `data/labels.tsv` (tab-separated, columns `region_id` and
+`label`, where `1` = BGC and `0` = non-BGC):
+
+```
+region_id	label
+SEQID_12300_45600	1
+SEQID_89000_110000	0
+```
+
+Then train:
+
+```bash
+python pipeline/07_train.py \
+    --features  results/features.parquet \
+    --labels    data/labels.tsv \
+    --model-dir models/ \
+    --folds     5 \
+    --seed      42
+```
+
+Outputs in `models/`:
+- `classifier.lgb` – best-fold LightGBM booster
+- `cv_results.tsv` – per-fold AUC-ROC, F1, precision, recall, average precision
+- `feature_importance.tsv` – mean gain and split importance across folds
+
+### 13. Predict BGC probability for all regions
+
+```bash
+python pipeline/08_predict.py \
+    --features  results/features.parquet \
+    --model     models/classifier.lgb \
+    --output    results/predictions.tsv \
+    --threshold 0.5
+```
+
+Output: `results/predictions.tsv` — columns `region_id`, `bgc_probability`, `predicted_label`.
+
+### 14. Filter and rank BGC candidates
+
+```bash
+python pipeline/09a_filter.py \
+    --predictions   results/predictions.tsv \
+    --neighborhoods results/neighborhoods/neighborhoods.tsv \
+    --output        results/bgc_candidates.tsv \
+    --threshold     0.5 \
+    --min-proteins  3 \
+    --min-len       3000
+```
+
+Output: `results/bgc_candidates.tsv` — ranked candidates with genomic coordinates.
+
+### 15. Evaluate against ground truth (optional)
+
+```bash
+# Coordinate-based evaluation against known BGC positions
+python pipeline/09b_evaluate.py \
+    --candidates    results/bgc_candidates.tsv \
+    --ground-truth  data/ground_truth.tsv \
+    --antismash     data/antismash_clusters.tsv \  # optional
+    --outdir        results/evaluation/ \
+    --min-overlap   0.3
+```
+
+Ground-truth TSV format (tab-separated): `contig`, `start`, `end`, `bgc_id` (0-based half-open).
+
+Outputs in `results/evaluation/`:
+- `evaluation_report.tsv` — per-candidate TP/FP/Unknown, Jaccard overlap, matched BGC ID
+- `evaluation_summary.tsv` — aggregate precision, recall, F1
+- `antismash_comparison.tsv` — pairwise overlap against antiSMASH clusters (if `--antismash` given)
+
+### 16. Generate HTML report
+
+```bash
+python pipeline/10_generate_report.py \
+    --candidates    results/bgc_candidates.tsv \
+    --neighborhoods results/neighborhoods/neighborhoods.tsv \
+    --domains       results/domains/domains.tsv \
+    --eval-report   results/evaluation/evaluation_report.tsv \
+    --eval-summary  results/evaluation/evaluation_summary.tsv \
+    --cv-results    models/cv_results.tsv \
+    --features      results/features.parquet \
+    --genome-name   "Streptomyces coelicolor A3(2)" \
+    --outdir        report/
+```
+
+Outputs in `report/`:
+- `index.html` — sortable/searchable table of all candidates with probability bars
+- `bgc_<region_id>.html` — detail page per candidate: domain architecture SVG,
+  Pfam annotation table, KG class predictions, evaluation result
+
 ---
 
 ## Notes
 
-- Steps 06–10 (KG features, training, prediction, evaluation, reporting)
-  are implemented in a separate session.
 - The `models/` directory is generated at runtime; add it to `.gitignore`
   or use DVC/Git-LFS for large model files.
 - All scripts log a `Summary:` line at INFO level with record counts,
   output paths, and wall-clock time for easy pipeline monitoring.
+- **Label file (step 12):** use MIBiG-mapped positive regions (BGC coordinates
+  overlapping known MIBiG entries) as label=1, and randomly sampled non-overlapping
+  windows as label=0.  Aim for ≥10 positive examples per CV fold.

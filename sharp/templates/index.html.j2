@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S(H)ARP – BGC Report · {{ genome_name }}</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+  <style>
+    :root { --sharp-teal: #0d9488; --sharp-dark: #1e293b; }
+    body  { background: #f8fafc; color: var(--sharp-dark); }
+    .navbar-brand { font-weight: 700; letter-spacing: .04em; color: var(--sharp-teal) !important; }
+    .stat-card    { border-left: 4px solid var(--sharp-teal); }
+    .prob-bar     { height: 16px; border-radius: 8px; background: #e2e8f0; position: relative; }
+    .prob-fill    { height: 16px; border-radius: 8px; background: var(--sharp-teal); }
+    .badge-tp     { background: #16a34a; }
+    .badge-fp     { background: #dc2626; }
+    .badge-unk    { background: #6b7280; }
+    footer        { font-size: .8rem; color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark bg-dark px-4 py-2 mb-4">
+  <span class="navbar-brand">⚗ S(H)ARP Pipeline</span>
+  <span class="text-muted small">iGEM USP 2026 · {{ run_date }}</span>
+</nav>
+
+<div class="container-fluid px-4">
+
+  <!-- Header -->
+  <h4 class="fw-bold mb-0">BGC Detection Report</h4>
+  <p class="text-muted mb-3">Genome: <strong>{{ genome_name }}</strong></p>
+
+  <!-- Summary cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card stat-card h-100 p-3">
+        <div class="fs-1 fw-bold text-teal">{{ n_candidates }}</div>
+        <div class="small text-muted">BGC candidates</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card stat-card h-100 p-3">
+        <div class="fs-1 fw-bold text-teal">{{ n_regions }}</div>
+        <div class="small text-muted">Regions analysed</div>
+      </div>
+    </div>
+    {% if eval_summary %}
+    <div class="col-6 col-md-2">
+      <div class="card stat-card h-100 p-3">
+        <div class="fs-1 fw-bold text-teal">{{ "%.2f"|format(eval_summary.precision) }}</div>
+        <div class="small text-muted">Precision</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="card stat-card h-100 p-3">
+        <div class="fs-1 fw-bold text-teal">{{ "%.2f"|format(eval_summary.recall) }}</div>
+        <div class="small text-muted">Recall</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-2">
+      <div class="card stat-card h-100 p-3">
+        <div class="fs-1 fw-bold text-teal">{{ "%.2f"|format(eval_summary.f1) }}</div>
+        <div class="small text-muted">F1 score</div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- CV metrics (if available) -->
+  {% if cv_results %}
+  <div class="card mb-4">
+    <div class="card-header fw-semibold">Cross-validation metrics ({{ cv_results|length }} folds)</div>
+    <div class="card-body p-0">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Fold</th><th>AUC-ROC</th><th>Avg Precision</th>
+            <th>F1</th><th>Precision</th><th>Recall</th><th>Best iter</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cv_results %}
+          <tr {% if row.fold == 'mean' %}class="table-secondary fw-semibold"{% endif %}>
+            <td>{{ row.fold }}</td>
+            <td>{{ row.auc_roc }}</td>
+            <td>{{ row.average_precision }}</td>
+            <td>{{ row.f1 }}</td>
+            <td>{{ row.precision }}</td>
+            <td>{{ row.recall }}</td>
+            <td>{{ row.best_iteration }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Candidate table -->
+  <div class="card">
+    <div class="card-header fw-semibold">BGC Candidates</div>
+    <div class="card-body p-0">
+      <table id="cand-table" class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Region ID</th>
+            <th>Contig</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Length (bp)</th>
+            <th>Proteins</th>
+            <th>BGC probability</th>
+            {% if eval_summary %}<th>Evaluation</th>{% endif %}
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in candidates %}
+          <tr>
+            <td>{{ c.rank }}</td>
+            <td><code class="small">{{ c.region_id }}</code></td>
+            <td>{{ c.contig }}</td>
+            <td>{{ c.start | int }}</td>
+            <td>{{ c.end | int }}</td>
+            <td>{{ c.region_len | int }}</td>
+            <td>{{ c.n_proteins | int }}</td>
+            <td style="min-width:120px">
+              <div class="prob-bar">
+                <div class="prob-fill" style="width:{{ (c.bgc_probability * 100) | int }}%"></div>
+              </div>
+              <div class="text-end small mt-1">{{ "%.4f"|format(c.bgc_probability) }}</div>
+            </td>
+            {% if eval_summary %}
+            <td>
+              {% if c.evaluation == 'TP' %}
+                <span class="badge badge-tp">TP</span>
+              {% elif c.evaluation == 'FP' %}
+                <span class="badge badge-fp">FP</span>
+              {% else %}
+                <span class="badge badge-unk">—</span>
+              {% endif %}
+            </td>
+            {% endif %}
+            <td>
+              <a href="bgc_{{ c.safe_region_id }}.html" class="btn btn-sm btn-outline-secondary py-0">
+                Detail →
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<footer class="text-center py-4 mt-4">
+  Generated by the S(H)ARP pipeline &mdash; iGEM USP 2026
+</footer>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+<script>
+  $(document).ready(function () {
+    $('#cand-table').DataTable({
+      order: [[0, 'asc']],
+      pageLength: 25
+    });
+  });
+</script>
+</body>
+</html>
