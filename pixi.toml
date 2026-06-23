@@ -1,7 +1,7 @@
 [workspace]
 authors = ["murilo <79334505+ecdyzone@users.noreply.github.com>"]
 channels = ["conda-forge", "bioconda", "pytorch"]
-name = "sharp2-claude"
+name = "sharp-full-pipeline"
 platforms = ["linux-64"]
 version = "0.1.0"
 
