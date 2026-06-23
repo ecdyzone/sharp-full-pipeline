@@ -4,3 +4,4 @@ prompt3-answer.zip
 # pixi environments
 .pixi/*
 !.pixi/config.toml
+/data
