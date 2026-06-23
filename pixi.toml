@@ -1,0 +1,30 @@
+[workspace]
+authors = ["murilo <79334505+ecdyzone@users.noreply.github.com>"]
+channels = ["conda-forge", "bioconda", "pytorch"]
+name = "sharp2-claude"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+export2conda = "pixi workspace export conda-environment > environment.yml"
+
+[dependencies]
+python = "3.11.*"
+bakta = { version = ">=1.12.0,<2", channel = "bioconda" }
+hmmer = { version = ">=3.4,<4", channel = "bioconda" }
+meme = { version = ">=5.5.9,<6", channel = "bioconda" }
+pytorch = { version = ">=2.5.1,<3", channel = "pytorch" }
+
+[pypi-dependencies]
+biopython = ">=1.80"
+pandas = ">=2.0"
+pyarrow = ">=14.0"
+numpy = ">=1.24"
+networkx = ">=3.0"
+fair-esm = ">=2.0"
+lightgbm = ">=4.0"
+scikit-learn = ">=1.3"
+jinja2 = ">=3.1"
+tqdm = ">=4.0"
+pytest = ">=9.0.3, <10"
+dvc = ">=3.67.1, <4"

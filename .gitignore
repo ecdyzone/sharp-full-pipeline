@@ -1,3 +1,6 @@
 prompt1-answer.zip
 prompt2-answer.zip
 prompt3-answer.zip
+# pixi environments
+.pixi/*
+!.pixi/config.toml
