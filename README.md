@@ -167,6 +167,7 @@ python pipeline/03_extract_neighborhood.py \
 ```
 
 Outputs:
+
 - `results/neighborhoods/neighborhoods.tsv`
 - `results/neighborhoods/neighborhood_proteins.faa`
 - `results/neighborhoods/neighborhood_dna.fna`
@@ -207,9 +208,10 @@ python pipeline/05_extract_embeddings.py \
 ```
 
 Output: `results/embeddings.parquet`
-  - `protein_id` (string)
-  - `region_id`  (string)
-  - `vec`        (list[float], length 1280 for large model / 320 for small)
+
+- `protein_id` (string)
+- `region_id`  (string)
+- `vec`        (list[float], length 1280 for large model / 320 for small)
 
 ---
 
@@ -270,9 +272,9 @@ Prepare a label file `data/labels.tsv` (tab-separated, columns `region_id` and
 `label`, where `1` = BGC and `0` = non-BGC):
 
 ```
-region_id	label
-SEQID_12300_45600	1
-SEQID_89000_110000	0
+region_id label
+SEQID_12300_45600 1
+SEQID_89000_110000 0
 ```
 
 Then train:
@@ -287,6 +289,7 @@ python pipeline/07_train.py \
 ```
 
 Outputs in `models/`:
+
 - `classifier.lgb` – best-fold LightGBM booster
 - `cv_results.tsv` – per-fold AUC-ROC, F1, precision, recall, average precision
 - `feature_importance.tsv` – mean gain and split importance across folds
@@ -332,6 +335,7 @@ python pipeline/09b_evaluate.py \
 Ground-truth TSV format (tab-separated): `contig`, `start`, `end`, `bgc_id` (0-based half-open).
 
 Outputs in `results/evaluation/`:
+
 - `evaluation_report.tsv` — per-candidate TP/FP/Unknown, Jaccard overlap, matched BGC ID
 - `evaluation_summary.tsv` — aggregate precision, recall, F1
 - `antismash_comparison.tsv` — pairwise overlap against antiSMASH clusters (if `--antismash` given)
@@ -352,6 +356,7 @@ python pipeline/10_generate_report.py \
 ```
 
 Outputs in `report/`:
+
 - `index.html` — sortable/searchable table of all candidates with probability bars
 - `bgc_<region_id>.html` — detail page per candidate: domain architecture SVG,
   Pfam annotation table, KG class predictions, evaluation result
@@ -367,3 +372,28 @@ Outputs in `report/`:
 - **Label file (step 12):** use MIBiG-mapped positive regions (BGC coordinates
   overlapping known MIBiG entries) as label=1, and randomly sampled non-overlapping
   windows as label=0.  Aim for ≥10 positive examples per CV fold.
+
+# -----
+
+# Extra: Minimal Data for Running End-to-End
+
+Here's what you need before you can run the pipeline end-to-end:
+
+**External databases (download once)**
+
+- A Bakta database — download via `bakta_db --download` or from [https://zenodo.org/record/7025248](https://zenodo.org/record/7025248)
+- `Pfam-A.hmm` — from the InterPro FTP: `wget https://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.hmm.gz && gunzip Pfam-A.hmm.gz`
+- MIBiG JSON bundle (v3.x or 4.x) — from [https://mibig.secondarymetabolites.org/download](https://mibig.secondarymetabolites.org/download)
+
+**Your own input files**
+
+- `genome.fasta` — the *Streptomyces* genome you want to analyse
+- `data/sarp_references.faa` — real SARP protein sequences (replace the placeholder; pull the six UniProt accessions listed in the README: P28369, P16543, P16539, P19261, Q8GGC5, Q54291)
+- `data/labels.tsv` — region_id / 0 or 1, needed for training (step 12). If you're running on a well-characterised genome like *S. coelicolor* A3(2), you can bootstrap this from the antiSMASH output or known MIBiG coordinates
+
+**Optional but recommended**
+
+- `data/region_groups.tsv` — region_id / genome_id, for leakage-safe grouped CV (only matters if you train on multiple genomes)
+- `data/ground_truth.tsv` — known BGC coordinates for your genome, for the evaluation step (step 15)
+
+That's it. Steps 00–10 (annotation through embeddings) are fully unsupervised and run without labels. You only need `labels.tsv` starting at step 12 (training).
